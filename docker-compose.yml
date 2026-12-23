@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: eduintel
+      POSTGRES_DB: eduintel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eduintel -d eduintel"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://eduintel:${POSTGRES_PASSWORD}@db:5432/eduintel
+      SESSION_SECONDS: ${SESSION_SECONDS:-28800}
+      SECURE_COOKIE: "1"
+      APP_ENV: production
+      DEMO_MODE: "false"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      GEMINI_ENABLED: ${GEMINI_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_REAL_DATA_APPROVED: ${GEMINI_REAL_DATA_APPROVED:-false}
+volumes:
+  pgdata:
