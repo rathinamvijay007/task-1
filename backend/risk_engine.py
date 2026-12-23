@@ -11,6 +11,8 @@ def category(score, p):
 
 
 def assessment(i):
+    if i == 51:
+        return "SEM"
     return f"Internal {i}" if i else "Foundation Assessment"
 
 

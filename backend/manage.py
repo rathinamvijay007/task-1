@@ -90,7 +90,11 @@ def save_preferences(data: Preferences, g=GROUP, u=USER, db=DB):
 
 
 @app.get("/api/me")
-def me(u=USER, db=DB):
+def me(u=SIGNED_IN, db=DB):
+    if u.role == "Student":
+        from .dashboard import student_view
+        return dict(email=u.email, role=u.role, demo=bool(db.info.get("demo")),
+                    classes=[], student=student_view(db, u))
     q = select(Group)
     if u.role != "Administrator":
         q = q.join(Grant).where(Grant.uid == u.id)
@@ -130,12 +134,12 @@ def management(u=ADMIN, db=DB):
 
 @app.post("/api/accounts")
 def account(data: Account, u=ADMIN, db=DB):
-    valid(data.email.lower().strip() != DEMO_EMAIL, "Reserved demo account")
+    valid(data.email.lower().strip() not in (DEMO_EMAIL, ARJUN_EMAIL), "Reserved demo account")
     x = db.scalar(select(User).where(User.email == data.email.lower().strip()))
     if not x:
         x = create_user(db, data.email, data.password, data.role)
     else:
-        check(x.role != "Administrator")
+        check(x.role not in ("Administrator", "Student"))
         valid(not data.password, "Use recovery to change a password")
         db.execute(delete(Token).where(Token.uid == x.id))
         db.execute(delete(Grant).where(Grant.uid == x.id))

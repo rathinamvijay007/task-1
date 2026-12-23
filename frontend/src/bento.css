@@ -1,0 +1,125 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./MagicBento.tsx";
+@source "./ElectricBorder.tsx";
+@source "./SpecularButton.tsx";
+
+.magic-bento {
+  margin-bottom: 18px;
+}
+.edu .magic-bento .panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  flex: 1;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.edu .magic-bento .panel h2 svg {
+  color: #a3afff;
+}
+.edu .magic-bento .leaders h2 svg {
+  color: #ffd271;
+}
+.edu .magic-bento .leaders {
+  padding-bottom: 0;
+  margin-bottom: -17px;
+}
+.edu .magic-bento .podium {
+  margin-top: auto;
+}
+.edu .magic-bento .rank:hover {
+  background: #ffffff08;
+}
+.edu .magic-bento .rank strong {
+  color: #74e3d1;
+}
+.magic-bento .step {
+  background: linear-gradient(
+    color-mix(in srgb, var(--medal) 26%, transparent),
+    transparent
+  );
+  color: var(--medal);
+}
+.magic-bento .rank .avatar {
+  background: #25252f;
+  color: var(--medal);
+  border-color: #19191f;
+}
+.magic-bento .plotPanel > div {
+  margin: auto 0;
+}
+.magic-bento .delta {
+  top: 2px;
+  background: #113832;
+  color: #75e6ce;
+}
+.magic-bento .delta.negative {
+  background: #421e2c;
+  color: #ff9eaf;
+}
+.edu .magic-bento .metric {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 4px;
+  gap: 6px;
+  --tone: #aab7ff;
+}
+.magic-bento__cell:nth-child(2) .metric {
+  --tone: #5cdeca !important;
+}
+.magic-bento__cell:nth-child(3) .metric {
+  --tone: #c1a2ff !important;
+}
+.magic-bento__cell:nth-child(4) .metric {
+  --tone: #ffbe77 !important;
+}
+.magic-bento .metricTitle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 500;
+  color: #dedfea;
+}
+.magic-bento .metricTitle svg {
+  color: var(--tone);
+  width: 21px;
+  height: 21px;
+}
+.magic-bento .metric strong {
+  font-size: 36px;
+  letter-spacing: -1px;
+}
+.magic-bento .meter,
+.studentDots {
+  height: 9px;
+  display: flex;
+  gap: 5px;
+}
+.magic-bento .meter {
+  background: #ffffff12;
+  border-radius: 6px;
+}
+.magic-bento .meter i,
+.studentDots i {
+  background: var(--tone);
+  border-radius: 6px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.studentDots i {
+  width: 9px;
+}
+.edu .launcher {
+  border: 1px solid #ffffff38;
+}
+@media (min-width: 1081px) and (max-height: 780px) {
+  .edu .magic-bento .podium {
+    margin-block: auto;
+  }
+}

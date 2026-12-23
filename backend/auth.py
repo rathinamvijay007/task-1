@@ -173,7 +173,15 @@ def current(request: Request, db=DB):
     return u
 
 
-USER = Depends(current)
+SIGNED_IN = Depends(current)
+
+
+def faculty_only(u=SIGNED_IN):
+    check(u.role in ("Teacher", "Advisor", "Administrator"))
+    return u
+
+
+USER = Depends(faculty_only)
 
 
 def admin(u=USER):
@@ -234,13 +242,13 @@ lock = threading.Lock()
 
 
 @app.get("/api/capabilities")
-def capabilities():
-    return {"demo": DEMO_MODE}
+def capabilities(request: Request):
+    return {"demo": DEMO_MODE, "session": bool(request.cookies.get("edu"))}
 
 
 @app.post("/api/login")
 def login(data: Login, request: Request, response: Response):
-    demo = data.email.strip().lower() == DEMO_EMAIL
+    demo = data.email.strip().lower() in (DEMO_EMAIL, ARJUN_EMAIL)
     check(not demo or DEMO_MODE, "Invalid credentials", 401)
     with (DemoSession if demo else Session)() as db:
         return authenticate(data, request, response, db)
@@ -323,7 +331,19 @@ def create_user(db, email, password, role):
 if __name__ == "__main__":
     migrate()
     with Session() as db:
-        command, email = sys.argv[1:]
+        command, email = sys.argv[1:3]
+        if command == "student":
+            sid = int(sys.argv[3])
+            if not db.get(Student, sid) or email.lower() in (DEMO_EMAIL, ARJUN_EMAIL):
+                sys.exit("Invalid student ID or reserved email")
+            password = getpass.getpass("New student password: ")
+            if password != getpass.getpass("Repeat: "):
+                sys.exit("Passwords differ")
+            account = create_user(db, email, password, "Student")
+            db.add(StudentLogin(uid=account.id, sid=sid))
+            audit(db, account, "Student account provisioned")
+            db.commit()
+            sys.exit(0)
         if command == "admin":
             password = getpass.getpass("New administrator password: ")
             if password != getpass.getpass("Repeat: "):

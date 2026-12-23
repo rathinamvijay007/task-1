@@ -107,12 +107,23 @@ SUBJECTS = [
 ]
 
 
+def link_arjun(db):
+    if db.scalar(select(User.id).where(User.email == ARJUN_EMAIL)):
+        return
+    student = db.scalar(select(Student).where(Student.reg == "CSE001", Student.name == "Arjun Kumar"))
+    if student:
+        account = create_user(db, ARJUN_EMAIL, "ArjunDemo@123", "Student")
+        db.add(StudentLogin(uid=account.id, sid=student.id))
+        db.commit()
+
+
 def seed():
     if not DEMO_MODE:
         raise RuntimeError("Local demonstration is disabled")
     migrate(demo_engine)
     with DemoSession() as db:
         if db.scalar(select(User.id)):
+            link_arjun(db)
             return
         teacher = create_user(db, DEMO_EMAIL, "EduIntelDemo@123", "Teacher")
         policy = Policy(
@@ -187,6 +198,7 @@ def seed():
         refresh(db, group, load(db, group)[2])
         audit(db, teacher, "Created synthetic CSE demonstration", cid)
         db.commit()
+        link_arjun(db)
 
 
 def workbooks():

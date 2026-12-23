@@ -1,4 +1,5 @@
 export default {
+  outputDir: "./test-results/browser",
   testDir: "./tests",
   timeout: 90000,
   use: { baseURL: "http://127.0.0.1:18127" },

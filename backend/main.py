@@ -1,5 +1,5 @@
 from .institution import app
-from . import reports, chatbot_routes
+from . import reports, chatbot_routes, dashboard, academic_files, academic_chat
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from fastapi.routing import APIRoute

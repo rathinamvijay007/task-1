@@ -295,3 +295,4 @@ def test_versioned_training_and_forecast():
 
 
 from tests.demo_checks import test_demo_isolation, test_chat
+from tests.academic_checks import test_dashboard, test_demo_backtest

@@ -1,58 +1,39 @@
 import { test, expect } from "@playwright/test";
-const click = (p, name) =>
-  p.getByRole("button", { name, exact: true }).click({ timeout: 6500 });
-async function start(p) {
+test("Faculty import, validation and section switch", async ({ page: p }) => {
   await p.goto("/");
-  await click(p, "Demo Login");
-  await p.getByText("Rahul Krishna", { exact: true }).click();
-}
-import { execFileSync } from "node:child_process";
-test("manual and file entries", async ({ page: p }) => {
-  await start(p);
-  await click(p, "Analyze Marks");
-  await click(p, "Analyze Current Data");
-  await p.locator("[name=date0]").fill("2026-12-20");
-  await p.locator("[name=score0]").fill("70");
-  await click(p, "Preview records");
-  await click(p, "Confirm and analyze");
-  for (const [type, n] of [
-    ["CSV", 4],
-    ["Excel", 5],
-  ]) {
-    await expect(
-      p.getByRole("heading", { name: "Statistical Analysis" }),
-    ).toBeVisible();
-    await click(p, "← Analyze Marks");
-    await click(p, "Analyze Current Data");
-    await click(p, type + " Upload");
-    const buffer =
-      n === 4
-        ? Buffer.from(
-            "reg,name,code,subject,exam,score,maximum\\nCSE007,Rahul Krishna,CS301,Data Structures,4,71,100".replace(
-              "\\n",
-              "\n",
-            ),
-          )
-        : execFileSync(
-            process.platform === "win32"
-              ? ".venv\\Scripts\\python.exe"
-              : "python",
-            [
-              "-c",
-              'import openpyxl,io,sys;w=openpyxl.Workbook();w.active.append("reg name code subject exam score maximum".split());w.active.append(["CSE007","Rahul Krishna","CS301","Data Structures",5,72,100]);b=io.BytesIO();w.save(b);sys.stdout.buffer.write(b.getvalue())',
-            ],
-          );
-    await p
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: n === 4 ? "a.csv" : "a.xlsx",
-        mimeType: "application/octet-stream",
-        buffer,
-      });
-    await click(p, "Preview and validate");
-    await click(p, "Confirm Import and Analyse");
-  }
-  await expect(
-    p.getByText("Internal 5", { exact: true }).first(),
-  ).toBeVisible();
+  await p.locator("[name=email]").fill("faculty@example.test");
+  await p.locator("#pwd").fill("test-faculty-only");
+  const click = (name) =>
+    p.getByRole("button", { name, exact: true }).click({ timeout: 7000 });
+  await click("Sign in");
+  await click("Import Data");
+  const file = {
+    name: "grades.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "reg,name,section,code,subject,CIA 1,CIA 1 max,SEM,SEM max\nB001,Test Student,B,CS,Algorithms,32,40,75,100",
+    ),
+  };
+  const preview = async () => {
+    await p.locator("input[type=file]").setInputFiles(file);
+    await click("Preview records");
+  };
+  await preview();
+  await p.screenshot({
+    path: test.info().outputPath("import.png"),
+    fullPage: true,
+  });
+  await click("Confirm Import");
+  await expect(p.locator(".r1 strong")).toHaveText("77.5%");
+  await p.getByLabel("Section", { exact: true }).selectOption("C");
+  await expect(p.locator(".metric strong").first()).toHaveText("0");
+  await p.getByLabel("Section", { exact: true }).selectOption("B");
+  await click("View Class");
+  await expect(p.locator("tbody")).toContainText("B001");
+  await click("Import Data");
+  await preview();
+  await expect(p.getByRole("alert")).toContainText("Duplicate CIA 1");
+  await expect(p.getByText("Confirm Import")).toBeDisabled();
+  await click("Logout");
+  await expect(p.locator("#pwd")).toBeVisible();
 });

@@ -1,51 +1,80 @@
-# EduIntel · Individual student analysis
+# EduIntel academic dashboard
 
-## Run on Windows
+EduIntel serves a React teacher portal and FastAPI API from the same origin. Use Node 24 and Python 3.12 on Windows.
 
-Use Python 3.13 and Node 24. For a new checkout run these PowerShell commands in the project folder.
+## Install a fresh checkout
+
+Run these commands in PowerShell. Skip installation when using the prepared workspace.
 
 ```powershell
-cd "C:\task 1"
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r backend/requirements.txt
+Set-Location "C:\Users\Sriram\Documents\student dashboard\task-1"
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 npm.cmd ci
 npm.cmd run build
 ```
 
-For this installed workspace start the server with the following command. FastAPI serves both the built React app and Python API.
+## Start the website
 
 ```powershell
-cd "C:\task 1"
-.\.venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-access-log
+Set-Location "C:\Users\Sriram\Documents\student dashboard\task-1"
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Open [EduIntel](http://127.0.0.1:8000). For development use --reload and run `npm.cmd run dev` in a second terminal. Open http://localhost:5173.
+Open [EduIntel](http://127.0.0.1:8000). Run `npm.cmd run build` again after frontend changes. For development, use `npm.cmd run dev` in a second terminal and open http://localhost:5173.
+
+The local Demo Login uses an isolated SQLite database with 10 fictional students in Section A and 150 historical results. Do not upload personal information there. Sections B and C remain empty until the signed-in account has records in those sections. Real teachers see only assigned classes. Advisors have read-only access. For a fresh installation, create an administrator with `.\.venv\Scripts\python.exe -m backend.auth admin EMAIL`, then provision classes, policies and user assignments through the existing administrative API. All write requests require the X-EduIntel header set to 1.
 
 ## Teacher workflow
 
-Use Demo Login or enter `teacher@eduintel.demo` and `EduIntelDemo@123`. The shared local demo accepts fictional data only. Startup creates a separate persistent SQLite database with the ten supplied fictional profiles and 150 supplied marks. Repeated starts preserve edits. Real faculty accounts only see assigned classes. Provision accounts and classes through the existing administrative API. The command `.\.venv\Scripts\python -m backend.auth admin EMAIL` creates an administrator.
+Select Overall or a section. View Class opens a searchable register with 20 rows per page. Select a student from the podium or register to review biodata, scores, past semesters and predictions. The chat button opens the academic assistant. Its history is local to the current section and profile.
 
-Select a row. Export Data provides a CSV of stored marks or a PDF report. Analyze Marks offers current entry or previous exams. For the original dataset use Internal 3 to add new marks. Choose CSV, Excel or manual input, preview and confirm. Blank marks remain missing, AB means absent. The uploader rejects duplicate results and mismatched profiles. Use the [blank five-subject template](datasets/demo/blank_marks_template.xlsx) or [long template](templates/long.xlsx). The [demo history](datasets/demo/demo_academic_history.xlsx) documents already imported results.
+- Download a CSV or Excel template from Import / Export. Use the first worksheet and header row, up to 5 MB and 5,000 data rows. Choose one assigned class and semester per file. Use text cells for register numbers with leading zeros.
+- Supply Register number, Student name and Section for every row. For results, supply Subject code, Subject and at least one score with its matching maximum. Repeat the student on separate subject rows. A blank score is skipped, AB records an absence and zero is a graded score. Leave subject and exam columns empty for biodata-only rows.
+- Map headers, review the sample and warnings, validate any mapping changes, then confirm. Confirmation revalidates the file, mapping and class revision. Existing results and conflicting profile fields are rejected. Demo imports are limited to existing fictional students and subjects.
+- Export Data downloads actual CSV or XLSX records in scope, including all matching semesters. Profile exports use the displayed semester. Keep exported biodata private. Historical templates in datasets/demo and templates use the legacy importer.
 
-Current submission opens all stored history for that student. Previous Data analyzes the exams you select. Three actions open separate scenario, forecast and risk views. Only the bottom of Statistical Analysis has an academic chat form. Use the contextual back controls to return.
+## Calculation rules
+
+The existing schema is sufficient. Internal IDs 1 and 2 represent CIA 1 and CIA 2. ID 51 is reserved for SEM outside the legacy 0–50 range. Foundation and other internals remain stored and excluded from dashboard results. No historical rows are relabelled as SEM.
+
+The dashboard uses the latest numeric semester per department, programme and register number within the selection. Use consistent register numbers and numeric semester identifiers. Each exam percentage averages graded subject percentages (100 × score / maximum). Class exam cards average those student percentages. Overall percentages use the first three class policy weights in CIA 1, CIA 2, SEM order, renormalized over available results. Missing weights default to equal weight. Subject charts use available normalized marks. Missing and absent marks are excluded.
+
+Rankings, distribution and overall pass/fail require every exam with graded data in the selection and every subject graded for that exam in the student's class. Introducing a partial exam can reduce the ranked count. Ties use register order. Pass/fail applies the stored class percentage threshold only where present. SEM failures in chat use complete SEM results.
+
+Predictions are calculated on demand and never saved as marks. The latest semester needs at least two previous graded observations per predicted subject code. Earlier authorized semesters can contribute. The existing damped trend extrapolates the last change using the class damping parameter and bounds results to 0–100%. With five or more earlier walk-forward comparisons, the lowest historical MAE selects between this trend, the last score and a 1:2 weighted average. These are model selection scores, not independent future accuracy estimates. Configured maxima convert percentages to marks. A missing maximum leaves a percentage only. No confidence ranges are inferred.
+
+For the supplied fictional data, using foundation and CIA 1 to predict CIA 2 across 50 subject records gave the following results. No SEM validation data exists in the seed.
+
+| Method | MAE in percentage points | RMSE | R² |
+| --- | ---: | ---: | ---: |
+| Damped trend | 3.22 | 4.43 | 0.957 |
+| Last score | 5.36 | 6.39 | 0.910 |
+| Weighted average | 6.81 | 7.84 | 0.864 |
 
 ## Configuration
 
-Use .env.example as a guide. Never overwrite an existing .env with the example. Set JWT_SECRET to a private random value of at least 32 characters for persistent sessions. Without it the development server creates a temporary secret. DATABASE_URL defaults to sqlite:///eduintel.db. Use APP_ENV=production, DEMO_MODE=false, SECURE_COOKIE=1 and HTTPS outside development. Keep .env, databases and downloaded reports private. The demo is disabled in production. Docker Compose requires POSTGRES_PASSWORD and JWT_SECRET configured first. Run `docker compose up --build -d` behind HTTPS after staging verification.
+Keep existing .env files private. The server reads process variables, root .env and backend/.env. DATABASE_URL defaults to sqlite:///eduintel.db. Startup runs the existing idempotent schema initialization. Set JWT_SECRET to a private random value of at least 32 characters for persistent sessions. Outside local development use APP_ENV=production, DEMO_MODE=false, SECURE_COOKIE=1 and HTTPS. Back up existing databases before deployment.
 
-Gemini is optional. See [assistant configuration](docs/gemini_integration.md). See [implementation status](IMPLEMENTATION_STATUS.md) for test coverage and limitations.
+[Gemini configuration and data handling](docs/gemini_integration.md) describe the optional explanation service. Numerical answers are computed by Python even if the provider is unavailable.
 
-## Verification
+## Verify
 
 ```powershell
-.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q
 npm.cmd run build
 npx.cmd playwright install chromium --only-shell
-npm.cmd test -- --workers=1
+npm.cmd test -- --workers=2
 ```
 
-Tests use isolated databases and simulated provider responses. No paid requests are needed.
+Tests use temporary databases and simulated provider responses.
 
-## Trying a file
+## Student access
 
-In the fictional workspace select Analyze Current Data and choose CSV or Excel. Download the filled sample for the selected student and upload it directly. CSV Upload also accepts pasted CSV or tab-separated spreadsheet cells including headers. Header row counts from 1. Only confirmation stores results.
+Select Arjun Kumar under Student demo to view the same CSE001 enrollment as the demo teacher. The fictional login is arjun@eduintel.demo with password ArjunDemo@123. The teacher demo remains separate. The student sees only their enrollment, predictions, review suggestions and section standings showing only names and overall percentages for the top three, the student and the person immediately ahead.
+
+Startup adds the student_logins table without modifying existing enrollments. To provision an institutional student, verify the internal student row ID in the assigned class and run the following command with the correct email and numeric row ID. The command prompts for a password. The shared sign-in form routes accounts by role.
+
+    .\.venv\Scripts\python.exe -m backend.auth student EMAIL STUDENT_ROW_ID
+
+Each student account links to one enrollment. No class grants are required.

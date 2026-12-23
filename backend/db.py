@@ -182,6 +182,14 @@ class Notice(Scoped):
     __table_args__ = (UniqueConstraint("cid", "uid", "key"),)
 
 
+class StudentLogin(Record):
+    __tablename__ = "student_logins"
+    uid = fk("users")
+    sid = fk("students")
+    __table_args__ = (UniqueConstraint("uid"), UniqueConstraint("sid"))
+
+
+ARJUN_EMAIL = "arjun@eduintel.demo"
 DEMO_EMAIL = "teacher@eduintel.demo"
 DEMO_MODE = (
     os.getenv(
@@ -229,6 +237,8 @@ def migrate(target=engine):
         if version in (None, 1):
             Base.metadata.create_all(conn)
             conn.exec_driver_sql("INSERT INTO schema_versions VALUES (2)")
+        elif version == 2:
+            StudentLogin.__table__.create(conn, checkfirst=True)
         elif version != 2:
             raise RuntimeError("Unsupported schema")
 
